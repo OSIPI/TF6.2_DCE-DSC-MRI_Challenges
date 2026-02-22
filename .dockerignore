@@ -1,0 +1,60 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .dockerignore  (build context = repo root)
+# Only pipeline/ scripts + Scoring/ reference data need to be in the image.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python caches / envs
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+pipeline/venv
+pipeline/.venv
+**/*.egg-info
+**/.eggs
+
+# Test / debug outputs (can be large)
+pipeline/test_output
+pipeline/test_output2
+pipeline/docker_output
+
+# Submission entry directories (will be volume-mounted at runtime)
+Scoring/entryDirectories
+
+# Scoring outputs (generated at runtime, not needed at build)
+Scoring/scoringOutputs
+
+# Development / IDE / editor
+.idea
+.vscode
+*.code-workspace
+.gemini
+**/*.DS_Store
+Thumbs.db
+
+# Jupyter notebooks (not needed in container)
+**/*.ipynb
+**/.ipynb_checkpoints
+
+# Documentation and other non-essential files
+*.md
+*.txt
+!pipeline/requirements.txt
+
+# Test/sanity output dirs (generated during local Docker testing)
+pipeline/sanity_out_*
+pipeline/leaderboard_test
+
+# Test scripts (not needed inside container — run externally against the image)
+pipeline/bulk_test.py
+pipeline/docker_sanity_test.py
+pipeline/_diag_single.py
+pipeline/_verify_image.py
+
+# Windows artefacts
+desktop.ini

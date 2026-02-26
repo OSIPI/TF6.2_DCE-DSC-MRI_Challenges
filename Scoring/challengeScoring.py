@@ -14,16 +14,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import scipy.stats
 import itertools
+from loader_utils import load_nifti_array
+from scoring_utils import coefficient_of_variation
 ## Syntheitic_P1 is patient ID 'RIDER Neuro MRI-7868737135'
 ## Synthetic_P2 is is patient ID 'RIDE Neuro MRI-9215224289'
-
-def nocanonical_get_array_from_nifti(pathname):
-    
-    nifti_file = nib.load(pathname) # load nifti file
-    nifti_data = nifti_file.dataobj # extract array data from nifti file
-    nifti_array = np.array(nifti_data) # convert nifti data into numpy array
-    
-    return nifti_array
 
 plotting = 'Off'#
 
@@ -99,8 +93,8 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
         factor = 1
     
     for i in clinical_P: # calculate and sum for each clinical patient
-        v1 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, c_fnames[i*2]))/factor # read in submission NIFTI visit 1
-        v2 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, c_fnames[(i*2)+1]))/factor # read submission in NIFTI visit 2
+        v1 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, c_fnames[i*2]))/factor # read in submission NIFTI visit 1
+        v2 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, c_fnames[(i*2)+1]))/factor # read submission in NIFTI visit 2
         
         if entries == 'entry_requires_rotation': # Apply transformations to align with mask NIFTI
             v1 = np.rot90(v1,k=-1)
@@ -109,8 +103,8 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
             v1 = np.flip(v1,axis=1)
             v2 = np.flip(v2,axis=1)
             
-        m_1 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, c_mask_fnames[i*2])) # read in mask NIFTI visit 2
-        m_2 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, c_mask_fnames[(i*2)+1])) # read in mask NIFTI visit 2
+        m_1 = load_nifti_array('{}/{}'.format(mask_dir, c_mask_fnames[i*2])) # read in mask NIFTI visit 2
+        m_2 = load_nifti_array('{}/{}'.format(mask_dir, c_mask_fnames[(i*2)+1])) # read in mask NIFTI visit 2
         
         masked_v1 = v1 * m_1  
         masked_v2 = v2 * m_2
@@ -142,9 +136,7 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
         Ktrans_mask_mean += [sfround(mean_v1, sigfigs=3)] # for Ktrans table and repeatability analysis
         Ktrans_mask_mean += [sfround(mean_v2, sigfigs=3)] # for Ktrans table and repeatability analysis
         
-        mean = np.mean((mean_v1,mean_v2))
-        stdev = np.std((mean_v1,mean_v2))
-        frac_var = stdev/mean # coefficient of variation
+        frac_var = coefficient_of_variation(mean_v1, mean_v2)
         rsum += frac_var
     r_score = (np.exp(  - (rsum/len(clinical_P)) )) # caluclate repeatability score
     
@@ -155,11 +147,11 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
     total_diff = []
 
     for i in synthetic_P: # calculate and sum for every synthetic patient
-        v1 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, s_fnames[2*i]))/factor
-        v2 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, s_fnames[(2*i)+1]))/factor
+        v1 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, s_fnames[2*i]))/factor
+        v2 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, s_fnames[(2*i)+1]))/factor
         
-        gt_v1 = nocanonical_get_array_from_nifti('{}/Synthetic_P{}_ktrans_from_dicom/Visit1/Synthetic_P{}_Visit1_Ktrans_aligned_from_dicom.nii'.format(dro_dir,i+1,i+1))/1000#[:,:,:,0]
-        gt_v2 = nocanonical_get_array_from_nifti('{}/Synthetic_P{}_ktrans_from_dicom/Visit2/Synthetic_P{}_Visit2_Ktrans_aligned_from_dicom.nii'.format(dro_dir,i+1,i+1))/1000#[:,:,:,0]
+        gt_v1 = load_nifti_array('{}/Synthetic_P{}_ktrans_from_dicom/Visit1/Synthetic_P{}_Visit1_Ktrans_aligned_from_dicom.nii'.format(dro_dir,i+1,i+1))/1000#[:,:,:,0]
+        gt_v2 = load_nifti_array('{}/Synthetic_P{}_ktrans_from_dicom/Visit2/Synthetic_P{}_Visit2_Ktrans_aligned_from_dicom.nii'.format(dro_dir,i+1,i+1))/1000#[:,:,:,0]
         gt_v1 = np.flip(gt_v1,axis=0)
         gt_v2 = np.flip(gt_v2,axis=0)
         
@@ -170,8 +162,8 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
             v1 = np.flip(v1,axis=1)
             v2 = np.flip(v2,axis=1)
 
-        m_1 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, s_mask_fnames[i*2])) # load mask arrays
-        m_2 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, s_mask_fnames[(i*2)+1]))
+        m_1 = load_nifti_array('{}/{}'.format(mask_dir, s_mask_fnames[i*2])) # load mask arrays
+        m_2 = load_nifti_array('{}/{}'.format(mask_dir, s_mask_fnames[(i*2)+1]))
 
         # apply masks
         masked_v1 = v1 * m_1  
@@ -200,9 +192,7 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
         else:
             print('No/invalid scoring type selected')
         
-        mean = np.mean((mean_v1,mean_gtv1))
-        stdev = np.std((mean_v1,mean_gtv1))
-        frac_var_v1 = stdev/mean #coefficient of variation v1
+        frac_var_v1 = coefficient_of_variation(mean_v1, mean_gtv1)
         
         if scoring_type == 'mean':
             mean_v2 = masked_v2[combo_m2==1].mean()
@@ -213,9 +203,7 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
         else:
             print('No/invalid scoring type selected')
         
-        mean = np.mean((mean_v2,mean_gtv2))
-        stdev = np.std((mean_v2,mean_gtv2))
-        frac_var_v2 = stdev/mean #coefficient of variation v2
+        frac_var_v2 = coefficient_of_variation(mean_v2, mean_gtv2)
         
         asum += frac_var_v1 + frac_var_v2 # variation sum for score
         
@@ -249,10 +237,10 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
         
         repro_sum =0
         for i in all_P:
-            v1 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, all_fnames[2*i]))/factor
-            v2 = nocanonical_get_array_from_nifti('{}/{}/{}'.format(list_dir,entries, all_fnames[(2*i)+1]))/factor
-            repro_v1 = nocanonical_get_array_from_nifti('{}/{}_neutral/{}'.format(list_dir,entries, all_fnames[2*i]))/factor
-            repro_v2 = nocanonical_get_array_from_nifti('{}/{}_neutral/{}'.format(list_dir,entries, all_fnames[(2*i)+1]))/factor
+            v1 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, all_fnames[2*i]))/factor
+            v2 = load_nifti_array('{}/{}/{}'.format(list_dir,entries, all_fnames[(2*i)+1]))/factor
+            repro_v1 = load_nifti_array('{}/{}_neutral/{}'.format(list_dir,entries, all_fnames[2*i]))/factor
+            repro_v2 = load_nifti_array('{}/{}_neutral/{}'.format(list_dir,entries, all_fnames[(2*i)+1]))/factor
             
             if entries == 'entry_requires_rotation': # Apply transformations to align with mask NIFTI
                 v1 = np.rot90(v1,k=-1)
@@ -265,8 +253,8 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
                 repro_v1 = np.flip(repro_v1,axis=1)
                 repro_v2 = np.flip(repro_v2,axis=1)
             
-            m_1 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, all_mask_fnames[i*2])) # load mask arrays
-            m_2 = nocanonical_get_array_from_nifti('{}/{}'.format(mask_dir, all_mask_fnames[(i*2)+1]))
+            m_1 = load_nifti_array('{}/{}'.format(mask_dir, all_mask_fnames[i*2])) # load mask arrays
+            m_2 = load_nifti_array('{}/{}'.format(mask_dir, all_mask_fnames[(i*2)+1]))
  
             masked_v1 = v1 * m_1  
             masked_v2 = v2 * m_2    
@@ -307,9 +295,7 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
                 mean_repro_v1 = np.median(masked_repro_v1[combo_m1_r==1])
             else:
                 print('No/invalid scoring type selected')
-            mean = np.mean((mean_v1,mean_repro_v1))
-            stdev = np.std((mean_v1,mean_repro_v1))
-            frac_var_v1 = stdev/mean
+            frac_var_v1 = coefficient_of_variation(mean_v1, mean_repro_v1)
             
             if scoring_type == 'mean':
                 mean_v2 = masked_v2[combo_m2==1].mean()
@@ -320,9 +306,7 @@ for entries in entry_list: # cycles through each emtrance directory from list ab
             else:
                 print('No/invalid scoring type selected')
                 
-            mean = np.mean((mean_v2,mean_repro_v2))
-            stdev = np.std((mean_v2,mean_repro_v2))
-            frac_var_v2 = stdev/mean
+            frac_var_v2 = coefficient_of_variation(mean_v2, mean_repro_v2)
             repro_sum += frac_var_v1 + frac_var_v2
             
             repro_diff_v1 = masked_v1-masked_repro_v1 # for voxelwise reproducibility
